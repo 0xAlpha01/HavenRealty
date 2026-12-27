@@ -11,7 +11,10 @@ const migrateProperties = async () => {
   await connectDB();
 
   const result = await Property.updateMany(
-    { currency: { $exists: false } },
+    {
+      currency: { $exists: false },
+      country: { $not: /^\s*(?:United States|US|USA)\s*$/i },
+    },
     [
       {
         $set: {
