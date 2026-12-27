@@ -10,6 +10,7 @@ import { PropertyGridSkeleton } from '../../components/ui/Skeletons';
 import adminService from '../../services/adminService';
 import { getErrorMessage } from '../../services/api';
 import { formatPrice, propertyTypeLabel } from '../../utils/formatters';
+import { formatState } from '../../utils/propertyLocation';
 
 const AdminPendingListings = () => {
   const [properties, setProperties] = useState([]);
@@ -82,10 +83,13 @@ const AdminPendingListings = () => {
                   />
                 </Link>
                 <div className="p-4">
-                  <p className="font-bold text-navy-900">{formatPrice(property.price, property.listingType)}</p>
+                  <p className="font-bold text-navy-900">
+                    {formatPrice(property.price, property.listingType, property.currency, property.rentPeriod)}
+                  </p>
                   <h3 className="mt-1 truncate text-sm font-semibold text-slate-800">{property.title}</h3>
                   <p className="mt-1 text-xs text-slate-500">
-                    {property.city}, {property.state} &middot; {propertyTypeLabel(property.propertyType)}
+                    {property.address}, {property.city}, {formatState(property.state, property.country)}, {property.postalCode}, {property.country}
+                    {' '}&middot; {propertyTypeLabel(property.propertyType)}
                   </p>
                   <p className="mt-1 text-xs text-slate-400">Submitted by {property.owner?.fullName}</p>
 

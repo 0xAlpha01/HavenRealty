@@ -17,7 +17,7 @@ const WHY_US = [
   {
     icon: TrendingUp,
     title: 'Market Insight',
-    description: 'Get accurate pricing informed by real transactions across Nigeria.',
+    description: 'Explore listings and transparent pricing across the United States.',
   },
   {
     icon: HeartHandshake,
@@ -28,7 +28,7 @@ const WHY_US = [
 
 const Home = () => {
   useEffect(() => {
-    document.title = 'Haven Realty | Find Your Perfect Property';
+    document.title = 'Haven Realty | United States Homes for Sale & Rent';
   }, []);
 
   const [featured, setFeatured] = useState([]);
@@ -77,7 +77,7 @@ const Home = () => {
       <section className="container-page py-16">
         <div className="mb-10 text-center">
           <h2 className="text-3xl font-bold text-navy-900">Why Choose Haven Realty</h2>
-          <p className="mt-2 text-slate-500">A trusted platform for property discovery in Nigeria</p>
+          <p className="mt-2 text-slate-500">A trusted platform for property discovery across the United States</p>
         </div>
 
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">

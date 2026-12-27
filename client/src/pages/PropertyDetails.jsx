@@ -27,7 +27,8 @@ import propertyService from '../services/propertyService';
 import inquiryService from '../services/inquiryService';
 import { useAuth } from '../context/AuthContext';
 import { getErrorMessage } from '../services/api';
-import { formatDate, formatNumber, formatPrice, propertyTypeLabel } from '../utils/formatters';
+import { formatArea, formatDate, formatNumber, formatPrice, propertyTypeLabel } from '../utils/formatters';
+import { formatState } from '../utils/propertyLocation';
 
 const PropertyDetails = () => {
   const { id } = useParams();
@@ -158,7 +159,7 @@ const PropertyDetails = () => {
               {isOwner && <span className="badge ml-2 bg-amber-100 text-amber-700">Your Listing - {property.status}</span>}
               <h1 className="mt-3 text-2xl font-bold text-navy-900 sm:text-3xl">{property.title}</h1>
               <p className="mt-2 flex items-center gap-1.5 text-sm text-slate-500">
-                <MapPin size={15} /> {property.address}, {property.city}, {property.state}, {property.country}
+                <MapPin size={15} /> {property.address}, {property.city}, {formatState(property.state, property.country)}, {property.postalCode}, {property.country}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -180,7 +181,7 @@ const PropertyDetails = () => {
           </div>
 
           <p className="mt-4 text-2xl font-extrabold text-gold-600">
-            {formatPrice(property.price, property.listingType)}
+            {formatPrice(property.price, property.listingType, property.currency, property.rentPeriod)}
           </p>
 
           <div className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-gray-100 bg-white p-5 sm:grid-cols-4">
@@ -201,8 +202,7 @@ const PropertyDetails = () => {
             </div>
             <div className="flex flex-col items-center gap-1 text-center">
               <Ruler className="text-navy-600" size={20} />
-              <span className="text-sm font-semibold text-navy-900">{property.area}</span>
-              <span className="text-xs text-slate-500">sqm</span>
+              <span className="text-sm font-semibold text-navy-900">{formatArea(property.area, property.areaUnit)}</span>
             </div>
           </div>
 

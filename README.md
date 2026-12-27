@@ -2,6 +2,8 @@
 
 A production-ready real estate marketplace built with the MERN stack (MongoDB, Express, React, Node). Users can browse, search, and filter properties, save favorites, contact agents, and list their own properties. Admins moderate listings, manage users, and view platform analytics.
 
+The United States is the default market. International listings are supported with their own currency, area unit, and postal-code format.
+
 There is **no payment system**  this platform is strictly for property discovery, listing management, and communication.
 
 ## Features
@@ -44,6 +46,7 @@ real-estate-platform/
 │   ├── models/               User, Property, Favorite, Inquiry, Message
 │   ├── routes/                REST routers
 │   ├── seed/                  Database seed script
+│   ├── scripts/               Safe, repeatable database migrations
 │   ├── utils/                  Token, email, image upload, ApiError helpers
 │   └── server.js
 └── README.md
@@ -86,7 +89,7 @@ CLIENT_URL=http://localhost:5173
 
 ADMIN_NAME=Platform Admin
 ADMIN_EMAIL=admin@example.com
-ADMIN_PHONE=+2348000000000
+ADMIN_PHONE=+12025550100
 ADMIN_PASSWORD=change-me-now
 ```
 
@@ -110,13 +113,16 @@ If SMTP variables are left blank, the app logs a skipped-email message instead o
 
 ## Database Seeding
 
-Populates the database with 1 admin, 5 agents, and 15 realistic Nigerian properties (Lekki, Ikoyi, Victoria Island, Yaba, Ikeja, Ajah, Surulere, Gbagada, Lagos Island, Abuja).
+Populates the database with 1 admin, 5 agents, and 15 clearly fictional US properties across several states. US property prices are in USD, rental prices are monthly, and areas are in square feet.
 
 ```bash
 cd server
+npm run migrate:international # preserve legacy listings as Nigeria / NGN / sqm
 npm run seed          # seed the database
 npm run seed:destroy  # wipe all collections without reseeding
 ```
+
+Run the migration once against the existing database before deploying the new version. It updates only legacy property documents missing a currency field, preserves their price numbers, and is safe to run more than once. Legacy rental prices remain yearly and areas remain in square meters.
 
 
 ## Running the Application
@@ -147,7 +153,7 @@ After seeding:
 | Role  | Email                        | Password       |
 |-------|-------------------------------|-----------------|
 | Admin | value of `ADMIN_EMAIL`        | value of `ADMIN_PASSWORD` |
-| Agent | adaeze.okafor@example.com (and 4 others) | password123 |
+| Agent | ava.johnson@example.com (and 4 others) | password123 |
 
 Admin accounts are never created through the public registration form — only via the seed script / environment variables.
 
@@ -155,7 +161,7 @@ Admin accounts are never created through the public registration form — only v
 
 **Auth**: `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `PUT /api/auth/profile`, `PUT /api/auth/change-password`
 
-**Properties**: `GET /api/properties`, `GET /api/properties/featured`, `GET /api/properties/categories`, `GET /api/properties/my-properties`, `GET /api/properties/:id`, `POST /api/properties`, `PUT /api/properties/:id`, `DELETE /api/properties/:id`, `POST /api/properties/:id/report`
+**Properties**: `GET /api/properties` (country, currency, state, city, postalCode, and price filters), `GET /api/properties/featured`, `GET /api/properties/categories`, `GET /api/properties/my-properties`, `GET /api/properties/:id`, `POST /api/properties`, `PUT /api/properties/:id`, `DELETE /api/properties/:id`, `POST /api/properties/:id/report`
 
 **Favorites**: `GET /api/favorites`, `POST /api/favorites/:propertyId`, `DELETE /api/favorites/:propertyId`
 

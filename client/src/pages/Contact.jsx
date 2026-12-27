@@ -47,14 +47,14 @@ const Contact = () => {
             <MapPin className="mt-0.5 text-navy-600" size={20} />
             <div>
               <p className="text-sm font-semibold text-navy-900">Office</p>
-              <p className="text-sm text-slate-500">Victoria Island, Lagos, Nigeria</p>
+              <p className="text-sm text-slate-500">Serving communities across the United States</p>
             </div>
           </div>
           <div className="card flex items-start gap-3 p-5">
             <Phone className="mt-0.5 text-navy-600" size={20} />
             <div>
               <p className="text-sm font-semibold text-navy-900">Phone</p>
-              <p className="text-sm text-slate-500">+234 800 000 0000</p>
+              <p className="text-sm text-slate-500">+1 (202) 555-0100</p>
             </div>
           </div>
           <div className="card flex items-start gap-3 p-5">

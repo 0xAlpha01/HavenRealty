@@ -52,7 +52,7 @@ const SearchBar = () => {
       <div className="lg:col-span-2">
         <Input
           id="search"
-          placeholder="Search by location e.g. Lekki"
+          placeholder="Search by location e.g. Austin"
           value={form.search}
           onChange={update('search')}
         />

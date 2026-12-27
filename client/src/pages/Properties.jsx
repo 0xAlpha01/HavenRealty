@@ -11,6 +11,7 @@ import propertyService from '../services/propertyService';
 import { getErrorMessage } from '../services/api';
 import useDebounce from '../hooks/useDebounce';
 import { PropertyGridSkeleton } from '../components/ui/Skeletons';
+import { isUnitedStates, UNITED_STATES } from '../utils/propertyLocation';
 
 const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest' },
@@ -19,10 +20,15 @@ const SORT_OPTIONS = [
   { value: 'price_high', label: 'Price: High to Low' },
   { value: 'most_viewed', label: 'Most Viewed' },
 ];
+const PRICE_SORTS = ['price_low', 'price_high'];
 
 const FILTER_KEYS = [
   'search',
+  'country',
+  'currency',
+  'state',
   'city',
+  'postalCode',
   'type',
   'listingType',
   'minPrice',
@@ -35,7 +41,11 @@ const FILTER_KEYS = [
 const Properties = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [filters, setFilters] = useState(() => {
-    const initial = {};
+    const country = searchParams.get('country') || UNITED_STATES;
+    const initial = {
+      country,
+      currency: searchParams.get('currency') || (isUnitedStates(country) ? 'USD' : ''),
+    };
     FILTER_KEYS.forEach((key) => {
       const value = searchParams.get(key);
       if (value) initial[key] = value;
@@ -53,7 +63,7 @@ const Properties = () => {
   const debouncedFilters = useDebounce(filters, 450);
 
   useEffect(() => {
-    document.title = 'Properties for Sale & Rent | Haven Realty';
+    document.title = 'Properties for Sale & Rent in the United States | Haven Realty';
   }, []);
 
   useEffect(() => {
@@ -78,10 +88,20 @@ const Properties = () => {
   }, [debouncedFilters, sort, page]);
 
   const handleFilterChange = (key, value) => {
+    if (key === 'country') {
+      const nextCurrency = isUnitedStates(value) ? 'USD' : '';
+      setFilters((prev) => ({ ...prev, country: value, currency: nextCurrency, state: '', postalCode: '' }));
+      if (!nextCurrency && PRICE_SORTS.includes(sort)) setSort('newest');
+      return;
+    }
+    if (key === 'currency') value = value.toUpperCase();
     setFilters((prev) => ({ ...prev, [key]: value }));
   };
 
-  const handleReset = () => setFilters({});
+  const handleReset = () => setFilters({ country: UNITED_STATES, currency: 'USD' });
+  const sortOptions = filters.currency || isUnitedStates(filters.country)
+    ? SORT_OPTIONS
+    : SORT_OPTIONS.filter((option) => !PRICE_SORTS.includes(option.value));
 
   const rangeLabel = useMemo(() => {
     if (!result.total) return 'Showing 0 properties';
@@ -115,7 +135,7 @@ const Properties = () => {
             <div className="ml-auto flex items-center gap-3">
               <Select
                 id="sort"
-                options={SORT_OPTIONS}
+                options={sortOptions}
                 value={sort}
                 onChange={(e) => setSort(e.target.value)}
                 className="w-44"

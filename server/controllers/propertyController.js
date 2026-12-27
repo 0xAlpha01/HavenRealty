@@ -3,7 +3,7 @@ const ApiError = require('../utils/apiError');
 const Property = require('../models/Property');
 const { uploadImage, deleteImage } = require('../utils/uploadImage');
 const { buildKey, getCache, setCache, invalidateByPrefix } = require('../services/cacheService');
-const { UNITED_STATES, isUnitedStates, normalizePropertyLocation } = require('../utils/propertyLocation');
+const { UNITED_STATES, isUnitedStates, normalizeCountry, normalizePropertyLocation } = require('../utils/propertyLocation');
 const { hasDiscriminatoryPreference } = require('../utils/fairHousing');
 
 const PROPERTIES_CACHE_PREFIX = 'properties';
@@ -24,7 +24,7 @@ const SORT_OPTIONS = {
 };
 
 const validateListingValues = ({ country, currency, areaUnit, listingType, rentPeriod }) => {
-  const normalizedCountry = country || UNITED_STATES;
+  const normalizedCountry = normalizeCountry(country);
   const normalizedCurrency = String(currency || (isUnitedStates(normalizedCountry) ? 'USD' : '')).toUpperCase();
 
   if (!/^[A-Z]{3}$/.test(normalizedCurrency)) {
@@ -75,6 +75,9 @@ const buildFilterQuery = (query, { publicOnly = true } = {}) => {
       : new RegExp(query.state, 'i');
   }
   const postalCode = query.postalCode || query.zip;
+  if (postalCode && isUnitedStates(country) && !/^\d{5}(?:-\d{4})?$/.test(String(postalCode))) {
+    throw new ApiError(400, 'Enter a valid US ZIP code (12345 or 12345-6789)');
+  }
   if (postalCode) filter.postalCode = new RegExp(`^${String(postalCode).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
 
   if (query.minPrice || query.maxPrice) {
@@ -121,6 +124,9 @@ const getProperties = asyncHandler(async (req, res) => {
 
   const country = req.query.country || UNITED_STATES;
   const currency = req.query.currency || (isUnitedStates(country) ? 'USD' : '');
+  if (currency && !/^[A-Za-z]{3}$/.test(String(currency))) {
+    throw new ApiError(400, 'Enter a valid three-letter ISO currency code');
+  }
   if (['price_asc', 'price_low', 'price_desc', 'price_high'].includes(req.query.sort) && !currency) {
     throw new ApiError(400, 'Select a currency before sorting by price');
   }
@@ -268,7 +274,7 @@ const createProperty = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Please fill in all required property fields');
   }
 
-  const normalizedCountry = country || UNITED_STATES;
+  const normalizedCountry = normalizeCountry(country);
   const normalizedState = isUnitedStates(normalizedCountry) ? String(state).toUpperCase() : state;
   const listingValues = validateListingValues({
     country: normalizedCountry,
@@ -380,7 +386,7 @@ const updateProperty = asyncHandler(async (req, res) => {
     if (req.body[field] !== undefined) property[field] = req.body[field];
   });
 
-  if (req.body.country !== undefined && isUnitedStates(property.country)) {
+  if (isUnitedStates(property.country)) {
     property.state = String(property.state).toUpperCase();
   }
   if (

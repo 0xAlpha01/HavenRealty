@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import Input from '../ui/Input';
 import Select from '../ui/Select';
@@ -62,6 +62,8 @@ const PropertyForm = ({ initialValues, onSubmit, submitting, submitLabel = 'Subm
   const country = watch('country', UNITED_STATES);
   const listingType = watch('listingType');
   const isUS = isUnitedStates(country);
+  const lastCurrency = useRef(String(initialValues?.currency || 'USD').toUpperCase());
+  const countryRegistration = register('country', { required: 'Country is required' });
   const currencyRegistration = register('currency', {
     required: 'Currency code is required',
     pattern: { value: /^[A-Za-z]{3}$/, message: 'Enter a 3-letter currency code' },
@@ -175,7 +177,23 @@ const PropertyForm = ({ initialValues, onSubmit, submitting, submitLabel = 'Subm
             id="country"
             placeholder="United States"
             error={errors.country?.message}
-            {...register('country', { required: 'Country is required' })}
+            {...countryRegistration}
+            onChange={(event) => {
+              countryRegistration.onChange(event);
+              const nextCountry = event.target.value;
+              setValue('state', '');
+              setValue('postalCode', '');
+              if (!initialValues) {
+                if (isUnitedStates(nextCountry)) {
+                  setValue('currency', 'USD');
+                  setValue('areaUnit', 'sq ft');
+                  setValue('rentPeriod', 'monthly');
+                } else {
+                  setValue('currency', '');
+                  setValue('areaUnit', '');
+                }
+              }
+            }}
           />
           <Input
             label={isUS ? 'ZIP Code' : 'Postal Code'}
@@ -226,8 +244,10 @@ const PropertyForm = ({ initialValues, onSubmit, submitting, submitLabel = 'Subm
             {...currencyRegistration}
             onChange={(event) => {
               currencyRegistration.onChange(event);
-              if (initialValues && event.target.value.toUpperCase() !== String(initialValues.currency || '').toUpperCase()) {
+              const nextCurrency = event.target.value.toUpperCase();
+              if (nextCurrency !== lastCurrency.current) {
                 setValue('price', '');
+                lastCurrency.current = nextCurrency;
               }
             }}
           />

@@ -12,7 +12,7 @@ const Footer = () => (
           <span className="text-lg font-extrabold">Haven Realty</span>
         </Link>
         <p className="mt-4 max-w-xs text-sm text-navy-300">
-          Find a place you&apos;ll love to live. We connect buyers, renters, and agents across Nigeria.
+          Find a place you&apos;ll love to live. We connect buyers, renters, and agents across the United States.
         </p>
         <div className="mt-5 flex gap-3">
           {[Facebook, Instagram, Twitter].map((Icon, i) => (
@@ -49,10 +49,10 @@ const Footer = () => (
         <h4 className="mb-4 text-sm font-semibold uppercase tracking-wide text-white">Contact</h4>
         <ul className="space-y-3 text-sm text-navy-300">
           <li className="flex items-center gap-2">
-            <MapPin size={16} /> Victoria Island, Lagos, Nigeria
+            <MapPin size={16} /> Serving the United States
           </li>
           <li className="flex items-center gap-2">
-            <Phone size={16} /> +234 800 000 0000
+            <Phone size={16} /> +1 (202) 555-0100
           </li>
           <li className="flex items-center gap-2">
             <Mail size={16} /> hello@havenrealty.example

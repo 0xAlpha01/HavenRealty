@@ -22,8 +22,7 @@ const About = () => {
           </span>
           <h1 className="mt-5 text-3xl font-bold sm:text-4xl">About Haven Realty</h1>
           <p className="mx-auto mt-4 max-w-2xl text-navy-200">
-            We are on a mission to make property discovery simple, transparent, and accessible to everyone across
-            Nigeria.
+            We are on a mission to make property discovery simple, transparent, and accessible across the United States.
           </p>
         </div>
       </section>
@@ -38,8 +37,8 @@ const About = () => {
               communication between buyers, renters, and property owners &mdash; all in one modern platform.
             </p>
             <p className="mt-4 text-sm leading-relaxed text-slate-600">
-              Today, thousands of properties across Lagos, Abuja, and beyond are listed on our platform, helping
-              families and businesses find spaces that fit their needs and budget.
+              Today, properties in markets across the United States are listed on our platform, helping buyers, renters,
+              and property owners find spaces that fit their needs and budget.
             </p>
             <Link to="/properties" className="btn-primary mt-6">
               Browse Properties

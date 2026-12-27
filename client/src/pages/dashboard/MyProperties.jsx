@@ -91,7 +91,9 @@ const MyProperties = () => {
                           <span className="max-w-[180px] truncate font-medium text-navy-900">{property.title}</span>
                         </div>
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap">{formatPrice(property.price, property.listingType)}</td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        {formatPrice(property.price, property.listingType, property.currency, property.rentPeriod)}
+                      </td>
                       <td className="px-4 py-3">{propertyTypeLabel(property.propertyType)}</td>
                       <td className="px-4 py-3">
                         <Badge status={property.status} />

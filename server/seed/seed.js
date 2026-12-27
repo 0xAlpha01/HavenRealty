@@ -468,7 +468,7 @@ const seedDatabase = async () => {
       country: 'United States',
       currency: 'USD',
       areaUnit: 'sq ft',
-      rentPeriod: template.listingType === 'rent' ? 'monthly' : 'monthly',
+      rentPeriod: 'monthly',
       owner: owner._id,
       images,
       status: 'approved',

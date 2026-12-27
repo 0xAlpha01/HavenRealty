@@ -1,5 +1,5 @@
 const PROTECTED_GROUPS =
-  '(?:famil(?:y|ies)|children|kids|singles?|young professionals|adults|men|women|males|females|Christians?|Muslims?|Jews?|Buddhists?|Hindus?|Black people|White people|Asian people|Hispanic people|Latino people|foreigners|immigrants|disabled people|people with disabilities|wheelchair users)';
+  '(?:famil(?:y|ies)|children|kids|singles?|young professionals|adults|men|women|males|females|race|religion|sex|gender|color|national origin|disabilit(?:y|ies)|Christians?|Muslims?|Jews?|Buddhists?|Hindus?|Black people|White people|Asian people|Hispanic people|Latino people|people of color|foreigners|immigrants|disabled people|people with disabilities|wheelchair users)';
 
 const DISCRIMINATORY_COPY_PATTERNS = [
   /\b(?:family[-\s]friendly|adults?\s+only|young professionals)\b/i,

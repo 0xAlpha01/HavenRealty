@@ -10,8 +10,13 @@ const US_STATE_CODES = new Set([
 const isUnitedStates = (country) =>
   String(country || '').trim().toLowerCase() === UNITED_STATES.toLowerCase();
 
+const normalizeCountry = (country) => {
+  const value = String(country || UNITED_STATES).trim();
+  return isUnitedStates(value) ? UNITED_STATES : value;
+};
+
 const normalizePropertyLocation = ({ country, state, postalCode }) => {
-  const normalizedCountry = String(country || UNITED_STATES).trim();
+  const normalizedCountry = normalizeCountry(country);
   const normalizedState = String(state || '').trim();
   const normalizedPostalCode = String(postalCode || '').trim();
   const isUS = isUnitedStates(normalizedCountry);
@@ -29,4 +34,4 @@ const normalizePropertyLocation = ({ country, state, postalCode }) => {
   return null;
 };
 
-module.exports = { UNITED_STATES, US_STATE_CODES, isUnitedStates, normalizePropertyLocation };
+module.exports = { UNITED_STATES, US_STATE_CODES, isUnitedStates, normalizeCountry, normalizePropertyLocation };

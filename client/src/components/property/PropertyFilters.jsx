@@ -1,6 +1,7 @@
 import { RotateCcw } from 'lucide-react';
 import Input from '../ui/Input';
 import Select from '../ui/Select';
+import { isUnitedStates, UNITED_STATES, US_STATES } from '../../utils/propertyLocation';
 
 const PROPERTY_TYPES = [
   { value: 'house', label: 'House' },
@@ -24,6 +25,9 @@ const AMENITIES = ['24/7 Security', 'Swimming Pool', 'Gym', 'Backup Power', 'Par
 
 const PropertyFilters = ({ filters, onChange, onReset }) => {
   const update = (key) => (e) => onChange(key, e.target.value);
+  const country = filters.country || UNITED_STATES;
+  const isUS = isUnitedStates(country);
+  const canFilterByPrice = isUS || Boolean(filters.currency);
 
   const toggleAmenity = (amenity) => {
     const current = filters.amenities ? filters.amenities.split(',').filter(Boolean) : [];
@@ -45,12 +49,60 @@ const PropertyFilters = ({ filters, onChange, onReset }) => {
       </div>
 
       <Input
-        label="Location"
+        label="Country"
+        id="country"
+        placeholder="United States"
+        value={country}
+        onChange={update('country')}
+      />
+
+      <Input
+        label="City"
         id="city"
-        placeholder="City e.g. Lekki"
+        placeholder="e.g. Austin"
         value={filters.city || ''}
         onChange={update('city')}
       />
+
+      {isUS ? (
+        <Select
+          label="State"
+          id="state"
+          placeholder="All states"
+          options={US_STATES}
+          value={filters.state || ''}
+          onChange={update('state')}
+        />
+      ) : (
+        <Input
+          label="State / Region"
+          id="state"
+          value={filters.state || ''}
+          onChange={update('state')}
+        />
+      )}
+
+      <Input
+        label={isUS ? 'ZIP Code' : 'Postal Code'}
+        id="postalCode"
+        placeholder={isUS ? 'e.g. 78704' : ''}
+        value={filters.postalCode || ''}
+        onChange={update('postalCode')}
+      />
+
+      <Input
+        label="Currency (ISO code)"
+        id="currency"
+        maxLength="3"
+        placeholder={isUS ? 'USD' : 'e.g. NGN'}
+        className="uppercase"
+        value={filters.currency || ''}
+        onChange={update('currency')}
+      />
+
+      {!canFilterByPrice && (
+        <p className="-mt-3 text-xs text-slate-500">Choose a currency to filter or sort by price.</p>
+      )}
 
       <Select
         label="Property Type"
@@ -79,6 +131,7 @@ const PropertyFilters = ({ filters, onChange, onReset }) => {
           placeholder="0"
           value={filters.minPrice || ''}
           onChange={update('minPrice')}
+          disabled={!canFilterByPrice}
         />
         <Input
           label="Max Price"
@@ -88,6 +141,7 @@ const PropertyFilters = ({ filters, onChange, onReset }) => {
           placeholder="Any"
           value={filters.maxPrice || ''}
           onChange={update('maxPrice')}
+          disabled={!canFilterByPrice}
         />
       </div>
 

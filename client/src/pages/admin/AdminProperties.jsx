@@ -99,7 +99,9 @@ const AdminProperties = () => {
                     <tr key={property._id}>
                       <td className="max-w-[200px] truncate px-4 py-3 font-medium text-navy-900">{property.title}</td>
                       <td className="px-4 py-3 text-slate-500">{property.owner?.fullName}</td>
-                      <td className="whitespace-nowrap px-4 py-3">{formatPrice(property.price, property.listingType)}</td>
+                      <td className="whitespace-nowrap px-4 py-3">
+                        {formatPrice(property.price, property.listingType, property.currency, property.rentPeriod)}
+                      </td>
                       <td className="px-4 py-3">{propertyTypeLabel(property.propertyType)}</td>
                       <td className="px-4 py-3">
                         <Badge status={property.status} />

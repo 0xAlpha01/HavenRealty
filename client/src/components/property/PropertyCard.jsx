@@ -3,7 +3,8 @@ import { motion } from 'framer-motion';
 import { BedDouble, Bath, MapPin, Ruler } from 'lucide-react';
 import FavoriteButton from './FavoriteButton';
 import Badge from '../ui/Badge';
-import { formatPrice, propertyTypeLabel } from '../../utils/formatters';
+import { formatArea, formatPrice, propertyTypeLabel } from '../../utils/formatters';
+import { formatState, isUnitedStates } from '../../utils/propertyLocation';
 
 const PropertyCard = ({ property, showStatus = false }) => {
   const coverImage = property.images?.[0]?.url;
@@ -42,10 +43,13 @@ const PropertyCard = ({ property, showStatus = false }) => {
         </div>
 
         <div className="p-4">
-          <p className="text-lg font-bold text-navy-900">{formatPrice(property.price, property.listingType)}</p>
+          <p className="text-lg font-bold text-navy-900">
+            {formatPrice(property.price, property.listingType, property.currency, property.rentPeriod)}
+          </p>
           <h3 className="mt-1 truncate text-sm font-semibold text-slate-800">{property.title}</h3>
           <p className="mt-1 flex items-center gap-1 truncate text-xs text-slate-500">
-            <MapPin size={13} /> {property.city}, {property.state}
+            <MapPin size={13} /> {property.city}, {formatState(property.state, property.country)}
+            {!isUnitedStates(property.country) && `, ${property.country}`}
           </p>
 
           <div className="mt-3 flex items-center justify-between border-t border-gray-100 pt-3 text-xs text-slate-500">
@@ -62,7 +66,7 @@ const PropertyCard = ({ property, showStatus = false }) => {
                 </span>
               )}
               <span className="flex items-center gap-1">
-                <Ruler size={14} /> {property.area}sqm
+                <Ruler size={14} /> {formatArea(property.area, property.areaUnit)}
               </span>
             </div>
           </div>

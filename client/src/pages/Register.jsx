@@ -75,6 +75,8 @@ const Register = () => {
           <Input
             label="Phone Number"
             id="phone"
+            type="tel"
+            placeholder="+1 (202) 555-0147"
             error={errors.phone?.message}
             {...register('phone', { required: 'Phone number is required' })}
           />

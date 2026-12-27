@@ -99,10 +99,12 @@ const Profile = () => {
         <Input
           label="Phone Number"
           id="phone"
+          type="tel"
+          placeholder="+1 (202) 555-0147"
           error={errors.phone?.message}
           {...register('phone', { required: 'Phone number is required' })}
         />
-        <Input label="Location" id="location" placeholder="e.g. Lagos, Nigeria" {...register('location')} />
+        <Input label="Location" id="location" placeholder="e.g. Austin, TX, United States" {...register('location')} />
         <Textarea label="Bio" id="bio" placeholder="Tell us about yourself..." {...register('bio')} />
 
         <Button type="submit" loading={submitting}>

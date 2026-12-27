@@ -77,7 +77,9 @@ const AdminReports = () => {
                   <Link to={`/properties/${property._id}`} className="font-semibold text-navy-900 hover:underline">
                     {property.title}
                   </Link>
-                  <p className="text-xs text-slate-500">{formatPrice(property.price, property.listingType)}</p>
+                  <p className="text-xs text-slate-500">
+                    {formatPrice(property.price, property.listingType, property.currency, property.rentPeriod)}
+                  </p>
                   <p className="mt-1 text-xs font-medium text-red-600">Reason: {property.reportReason}</p>
                 </div>
                 <div className="flex gap-2">
