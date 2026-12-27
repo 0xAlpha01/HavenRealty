@@ -27,7 +27,11 @@ const PropertyFilters = ({ filters, onChange, onReset }) => {
   const update = (key) => (e) => onChange(key, e.target.value);
   const country = filters.country || UNITED_STATES;
   const isUS = isUnitedStates(country);
-  const canFilterByPrice = isUS || Boolean(filters.currency);
+  const validCurrency = /^[A-Z]{3}$/.test(filters.currency || '');
+  const canFilterByPrice = isUS ? filters.currency === 'USD' : validCurrency;
+  const zipError = isUS && filters.postalCode && !/^\d{5}(?:-\d{4})?$/.test(filters.postalCode)
+    ? 'Enter a valid US ZIP code'
+    : undefined;
 
   const toggleAmenity = (amenity) => {
     const current = filters.amenities ? filters.amenities.split(',').filter(Boolean) : [];
@@ -88,20 +92,27 @@ const PropertyFilters = ({ filters, onChange, onReset }) => {
         placeholder={isUS ? 'e.g. 78704' : ''}
         value={filters.postalCode || ''}
         onChange={update('postalCode')}
+        error={zipError}
       />
 
       <Input
         label="Currency (ISO code)"
         id="currency"
         maxLength="3"
-        placeholder={isUS ? 'USD' : 'e.g. NGN'}
+        placeholder={isUS ? 'USD' : 'e.g. CAD'}
         className="uppercase"
         value={filters.currency || ''}
         onChange={update('currency')}
+        readOnly={isUS}
+        error={filters.currency && (!validCurrency || (isUS && filters.currency !== 'USD'))
+          ? 'Enter a valid currency code for this country'
+          : undefined}
       />
 
       {!canFilterByPrice && (
-        <p className="-mt-3 text-xs text-slate-500">Choose a currency to filter or sort by price.</p>
+        <p className="-mt-3 text-xs text-slate-500">
+          {isUS ? 'US listings use USD.' : 'Choose a valid currency code to filter or sort by price.'}
+        </p>
       )}
 
       <Select

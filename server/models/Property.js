@@ -22,9 +22,14 @@ const propertySchema = new mongoose.Schema(
     currency: {
       type: String,
       required: true,
-      default: 'USD',
       uppercase: true,
       match: [/^[A-Z]{3}$/, 'Currency must be a three-letter ISO code'],
+      validate: {
+        validator(value) {
+          return !isUnitedStates(this.country) || value === 'USD';
+        },
+        message: 'US listings must use USD',
+      },
     },
     propertyType: {
       type: String,
@@ -50,13 +55,33 @@ const propertySchema = new mongoose.Schema(
       },
     },
     country: { type: String, required: true, default: UNITED_STATES, trim: true },
-    postalCode: { type: String, trim: true, default: '' },
+    postalCode: {
+      type: String,
+      trim: true,
+      default: '',
+      validate: {
+        validator(value) {
+          return !value || !isUnitedStates(this.country) || /^\d{5}(?:-\d{4})?$/.test(value);
+        },
+        message: 'Enter a valid US ZIP code (12345 or 12345-6789)',
+      },
+    },
     bedrooms: { type: Number, default: 0, min: 0 },
     bathrooms: { type: Number, default: 0, min: 0 },
     parkingSpaces: { type: Number, default: 0, min: 0 },
     area: { type: Number, required: [true, 'Area is required'], min: 0 },
-    areaUnit: { type: String, required: true, enum: ['sq ft', 'sqm'], default: 'sq ft' },
-    rentPeriod: { type: String, required: true, enum: ['monthly', 'yearly'], default: 'monthly' },
+    areaUnit: { type: String, required: true, enum: ['sq ft', 'sqm'] },
+    rentPeriod: {
+      type: String,
+      required: true,
+      enum: ['monthly', 'yearly'],
+      validate: {
+        validator(value) {
+          return !isUnitedStates(this.country) || this.listingType !== 'rent' || value === 'monthly';
+        },
+        message: 'US rental prices must be listed per month',
+      },
+    },
     yearBuilt: { type: Number },
     images: [
       {

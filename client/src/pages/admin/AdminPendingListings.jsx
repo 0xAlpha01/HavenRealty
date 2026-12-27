@@ -88,7 +88,13 @@ const AdminPendingListings = () => {
                   </p>
                   <h3 className="mt-1 truncate text-sm font-semibold text-slate-800">{property.title}</h3>
                   <p className="mt-1 text-xs text-slate-500">
-                    {property.address}, {property.city}, {formatState(property.state, property.country)}, {property.postalCode}, {property.country}
+                    {[
+                      property.address,
+                      property.city,
+                      formatState(property.state, property.country),
+                      property.postalCode,
+                      property.country,
+                    ].filter(Boolean).join(', ')}
                     {' '}&middot; {propertyTypeLabel(property.propertyType)}
                   </p>
                   <p className="mt-1 text-xs text-slate-400">Submitted by {property.owner?.fullName}</p>

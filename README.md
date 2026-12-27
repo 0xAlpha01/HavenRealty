@@ -10,6 +10,8 @@ There is **no payment system**  this platform is strictly for property discovery
 
 - **Authentication**: JWT-based register/login/logout, protected routes, role-based authorization (user, agent, admin), profile management, password change.
 - **Property listings**: full CRUD, multi-image upload (Cloudinary or local disk fallback), search, filters (location, type, listing type, price range, bedrooms, bathrooms, amenities), sorting, pagination.
+- **Location and pricing**: US listings use two-letter state codes, validated ZIP codes, USD, square feet, and monthly rents by default; international listings retain their ISO currency, area unit, and rent period.
+- **Fair Housing**: listing submissions reject explicit protected-class preferences or exclusions; browse filters are limited to property and location attributes.
 - **Favorites**: save/unsave properties, dedicated favorites dashboard.
 - **Inquiries**: contact-agent form on every listing, inquiry inbox for both sender and recipient, status tracking (pending/contacted/closed).
 - **Messaging**: lightweight REST-based direct messaging between users with conversation threads and unread counts.
@@ -122,7 +124,7 @@ npm run seed          # seed the database
 npm run seed:destroy  # wipe all collections without reseeding
 ```
 
-Run the migration once against the existing database before deploying the new version. It updates only legacy property documents missing a currency field, preserves their price numbers, and is safe to run more than once. Legacy rental prices remain yearly and areas remain in square meters.
+Run the migration once against the existing database before deploying the new version. It updates only legacy property documents missing a currency field, preserves their price numbers, and is safe to run more than once. Legacy rental prices remain yearly and areas remain in square meters. Since existing records have no postal-code data, the migration does not invent postal codes; add them when editing legacy listings.
 
 
 ## Running the Application

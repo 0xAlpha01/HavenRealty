@@ -63,12 +63,16 @@ const PropertyForm = ({ initialValues, onSubmit, submitting, submitLabel = 'Subm
   const listingType = watch('listingType');
   const isUS = isUnitedStates(country);
   const lastCurrency = useRef(String(initialValues?.currency || 'USD').toUpperCase());
+  const lastAreaUnit = useRef(String(initialValues?.areaUnit || 'sq ft'));
+  const lastRentPeriod = useRef(String(initialValues?.rentPeriod || 'monthly'));
   const countryRegistration = register('country', { required: 'Country is required' });
   const currencyRegistration = register('currency', {
     required: 'Currency code is required',
     pattern: { value: /^[A-Za-z]{3}$/, message: 'Enter a 3-letter currency code' },
     validate: (value) => !isUnitedStates(country) || value.toUpperCase() === 'USD' || 'US listings must use USD',
   });
+  const areaUnitRegistration = register('areaUnit', { required: 'Area unit is required' });
+  const rentPeriodRegistration = register('rentPeriod', { required: 'Rent period is required' });
 
   const handleRemoveExisting = (imageId) => {
     setExistingImages((prev) => prev.filter((img) => img._id !== imageId));
@@ -184,14 +188,27 @@ const PropertyForm = ({ initialValues, onSubmit, submitting, submitLabel = 'Subm
               setValue('state', '');
               setValue('postalCode', '');
               if (!initialValues) {
+                setValue('price', '');
                 if (isUnitedStates(nextCountry)) {
                   setValue('currency', 'USD');
                   setValue('areaUnit', 'sq ft');
                   setValue('rentPeriod', 'monthly');
+                  lastAreaUnit.current = 'sq ft';
+                  lastRentPeriod.current = 'monthly';
                 } else {
                   setValue('currency', '');
                   setValue('areaUnit', '');
+                  setValue('area', '');
+                  setValue('rentPeriod', '');
                 }
+              } else if (
+                isUnitedStates(nextCountry) &&
+                listingType === 'rent' &&
+                lastRentPeriod.current !== 'monthly'
+              ) {
+                setValue('rentPeriod', 'monthly');
+                setValue('price', '');
+                lastRentPeriod.current = 'monthly';
               }
             }}
           />
@@ -230,16 +247,26 @@ const PropertyForm = ({ initialValues, onSubmit, submitting, submitLabel = 'Subm
               { value: 'sq ft', label: 'Square feet (sq ft)' },
               { value: 'sqm', label: 'Square meters (sqm)' },
             ]}
+            placeholder="Select area unit"
             error={errors.areaUnit?.message}
-            {...register('areaUnit', { required: 'Area unit is required' })}
+            {...areaUnitRegistration}
+            onChange={(event) => {
+              areaUnitRegistration.onChange(event);
+              const nextAreaUnit = event.target.value;
+              if (nextAreaUnit !== lastAreaUnit.current) {
+                setValue('area', '');
+                lastAreaUnit.current = nextAreaUnit;
+              }
+            }}
           />
           <Input label="Year Built" id="yearBuilt" type="number" min="1900" {...register('yearBuilt')} />
           <Input
             label="Currency (ISO code)"
             id="currency"
             maxLength="3"
-            placeholder={isUS ? 'USD' : 'e.g. NGN'}
+            placeholder={isUS ? 'USD' : 'e.g. CAD'}
             className="uppercase"
+            readOnly={isUS && String(watch('currency') || '').toUpperCase() === 'USD'}
             error={errors.currency?.message}
             {...currencyRegistration}
             onChange={(event) => {
@@ -255,6 +282,7 @@ const PropertyForm = ({ initialValues, onSubmit, submitting, submitLabel = 'Subm
             <Select
               label="Rent Period"
               id="rentPeriod"
+              placeholder="Select rent period"
               options={isUS
                 ? [{ value: 'monthly', label: 'Per month' }]
                 : [
@@ -262,7 +290,15 @@ const PropertyForm = ({ initialValues, onSubmit, submitting, submitLabel = 'Subm
                     { value: 'yearly', label: 'Per year' },
                   ]}
               error={errors.rentPeriod?.message}
-              {...register('rentPeriod', { required: 'Rent period is required' })}
+              {...rentPeriodRegistration}
+              onChange={(event) => {
+                rentPeriodRegistration.onChange(event);
+                const nextRentPeriod = event.target.value;
+                if (nextRentPeriod !== lastRentPeriod.current) {
+                  setValue('price', '');
+                  lastRentPeriod.current = nextRentPeriod;
+                }
+              }}
             />
           )}
         </div>

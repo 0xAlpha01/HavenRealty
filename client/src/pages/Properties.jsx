@@ -44,12 +44,13 @@ const Properties = () => {
     const country = searchParams.get('country') || UNITED_STATES;
     const initial = {
       country,
-      currency: searchParams.get('currency') || (isUnitedStates(country) ? 'USD' : ''),
+      currency: (searchParams.get('currency') || (isUnitedStates(country) ? 'USD' : '')).toUpperCase(),
     };
     FILTER_KEYS.forEach((key) => {
       const value = searchParams.get(key);
       if (value) initial[key] = value;
     });
+    if (isUnitedStates(country)) initial.currency = 'USD';
     return initial;
   });
   const [sort, setSort] = useState(searchParams.get('sort') || 'newest');
@@ -63,8 +64,8 @@ const Properties = () => {
   const debouncedFilters = useDebounce(filters, 450);
 
   useEffect(() => {
-    document.title = 'Properties for Sale & Rent in the United States | Haven Realty';
-  }, []);
+    document.title = `Properties for Sale & Rent in ${filters.country || UNITED_STATES} | Haven Realty`;
+  }, [filters.country]);
 
   useEffect(() => {
     setPage(1);
@@ -78,6 +79,21 @@ const Properties = () => {
 
     setSearchParams(params, { replace: true });
 
+    const country = debouncedFilters.country || UNITED_STATES;
+    const invalidUSZip =
+      isUnitedStates(country) &&
+      debouncedFilters.postalCode &&
+      !/^\d{5}(?:-\d{4})?$/.test(debouncedFilters.postalCode);
+    const currency = debouncedFilters.currency || '';
+    const invalidCurrency = currency && (
+      isUnitedStates(country) ? currency !== 'USD' : !/^[A-Z]{3}$/.test(currency)
+    );
+    if (invalidUSZip || invalidCurrency) {
+      setResult({ properties: [], total: 0, pages: 1 });
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     propertyService
       .getProperties(params)
@@ -90,16 +106,36 @@ const Properties = () => {
   const handleFilterChange = (key, value) => {
     if (key === 'country') {
       const nextCurrency = isUnitedStates(value) ? 'USD' : '';
-      setFilters((prev) => ({ ...prev, country: value, currency: nextCurrency, state: '', postalCode: '' }));
+      setFilters((prev) => ({
+        ...prev,
+        country: value,
+        currency: nextCurrency,
+        state: '',
+        postalCode: '',
+        minPrice: '',
+        maxPrice: '',
+      }));
       if (!nextCurrency && PRICE_SORTS.includes(sort)) setSort('newest');
       return;
     }
-    if (key === 'currency') value = value.toUpperCase();
+    if (key === 'currency') {
+      value = value.toUpperCase();
+      const validCurrency = isUnitedStates(filters.country)
+        ? value === 'USD'
+        : !value || /^[A-Z]{3}$/.test(value);
+      if (!validCurrency) {
+        setFilters((prev) => ({ ...prev, minPrice: '', maxPrice: '' }));
+        if (PRICE_SORTS.includes(sort)) setSort('newest');
+      }
+    }
     setFilters((prev) => ({ ...prev, [key]: value }));
   };
 
   const handleReset = () => setFilters({ country: UNITED_STATES, currency: 'USD' });
-  const sortOptions = filters.currency || isUnitedStates(filters.country)
+  const canSortByPrice = isUnitedStates(filters.country)
+    ? filters.currency === 'USD'
+    : /^[A-Z]{3}$/.test(filters.currency || '');
+  const sortOptions = canSortByPrice
     ? SORT_OPTIONS
     : SORT_OPTIONS.filter((option) => !PRICE_SORTS.includes(option.value));
 

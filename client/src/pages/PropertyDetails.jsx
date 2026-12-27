@@ -72,7 +72,7 @@ const PropertyDetails = () => {
   }, [id]);
 
   useEffect(() => {
-    if (property) document.title = `${property.title} | Haven Realty`;
+    if (property) document.title = `${property.title} in ${property.country} | Haven Realty`;
   }, [property]);
 
   useEffect(() => {
@@ -159,7 +159,13 @@ const PropertyDetails = () => {
               {isOwner && <span className="badge ml-2 bg-amber-100 text-amber-700">Your Listing - {property.status}</span>}
               <h1 className="mt-3 text-2xl font-bold text-navy-900 sm:text-3xl">{property.title}</h1>
               <p className="mt-2 flex items-center gap-1.5 text-sm text-slate-500">
-                <MapPin size={15} /> {property.address}, {property.city}, {formatState(property.state, property.country)}, {property.postalCode}, {property.country}
+                <MapPin size={15} /> {[
+                  property.address,
+                  property.city,
+                  formatState(property.state, property.country),
+                  property.postalCode,
+                  property.country,
+                ].filter(Boolean).join(', ')}
               </p>
             </div>
             <div className="flex items-center gap-2">
