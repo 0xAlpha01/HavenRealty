@@ -6,6 +6,7 @@ import Textarea from '../ui/Textarea';
 import TagInput from '../ui/TagInput';
 import Button from '../ui/Button';
 import ImageUploader from './ImageUploader';
+import { isUnitedStates, UNITED_STATES, US_STATES } from '../../utils/propertyLocation';
 
 const PROPERTY_TYPES = [
   { value: 'house', label: 'House' },
@@ -40,14 +41,32 @@ const PropertyForm = ({ initialValues, onSubmit, submitting, submitLabel = 'Subm
   const {
     register,
     handleSubmit,
+    watch,
+    setValue,
     formState: { errors },
-  } = useForm({ defaultValues: initialValues });
+  } = useForm({
+    defaultValues: {
+      country: UNITED_STATES,
+      currency: 'USD',
+      areaUnit: 'sq ft',
+      rentPeriod: 'monthly',
+      ...initialValues,
+    },
+  });
 
   const [amenities, setAmenities] = useState(initialValues?.amenities || []);
   const [features, setFeatures] = useState(initialValues?.features || []);
   const [files, setFiles] = useState([]);
   const [existingImages, setExistingImages] = useState(initialValues?.images || []);
   const [removedImageIds, setRemovedImageIds] = useState([]);
+  const country = watch('country', UNITED_STATES);
+  const listingType = watch('listingType');
+  const isUS = isUnitedStates(country);
+  const currencyRegistration = register('currency', {
+    required: 'Currency code is required',
+    pattern: { value: /^[A-Za-z]{3}$/, message: 'Enter a 3-letter currency code' },
+    validate: (value) => !isUnitedStates(country) || value.toUpperCase() === 'USD' || 'US listings must use USD',
+  });
 
   const handleRemoveExisting = (imageId) => {
     setExistingImages((prev) => prev.filter((img) => img._id !== imageId));
@@ -56,6 +75,9 @@ const PropertyForm = ({ initialValues, onSubmit, submitting, submitLabel = 'Subm
 
   const submitForm = (data) => {
     const formData = new FormData();
+    if (isUnitedStates(data.country) && data.listingType === 'rent') data.rentPeriod = 'monthly';
+    data.country = String(data.country || '').trim();
+    data.currency = String(data.currency || '').toUpperCase();
     Object.entries(data).forEach(([key, value]) => {
       if (value !== undefined && value !== null && value !== '') formData.append(key, value);
     });
@@ -85,9 +107,12 @@ const PropertyForm = ({ initialValues, onSubmit, submitting, submitLabel = 'Subm
           error={errors.description?.message}
           {...register('description', { required: 'Description is required', minLength: { value: 20, message: 'Description is too short' } })}
         />
+        <p className="text-xs text-slate-500">
+          Describe the property and its features. Do not state preferences or exclusions based on protected characteristics.
+        </p>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Input
-            label="Price (₦)"
+            label={`Price (${isUS ? 'USD' : watch('currency') || 'currency code'})`}
             id="price"
             type="number"
             min="0"
@@ -128,31 +153,98 @@ const PropertyForm = ({ initialValues, onSubmit, submitting, submitLabel = 'Subm
             error={errors.city?.message}
             {...register('city', { required: 'City is required' })}
           />
+          {isUS ? (
+            <Select
+              label="State"
+              id="state"
+              options={US_STATES}
+              placeholder="Select state"
+              error={errors.state?.message}
+              {...register('state', { required: 'State is required' })}
+            />
+          ) : (
+            <Input
+              label="State / Region"
+              id="state"
+              error={errors.state?.message}
+              {...register('state', { required: 'State or region is required' })}
+            />
+          )}
           <Input
-            label="State"
-            id="state"
-            error={errors.state?.message}
-            {...register('state', { required: 'State is required' })}
+            label="Country"
+            id="country"
+            placeholder="United States"
+            error={errors.country?.message}
+            {...register('country', { required: 'Country is required' })}
           />
-          <Input label="Country" id="country" defaultValue="Nigeria" {...register('country')} />
+          <Input
+            label={isUS ? 'ZIP Code' : 'Postal Code'}
+            id="postalCode"
+            placeholder={isUS ? '12345 or 12345-6789' : ''}
+            error={errors.postalCode?.message}
+            {...register('postalCode', {
+              required: 'ZIP or postal code is required',
+              validate: (value) =>
+                !isUnitedStates(country) || /^\d{5}(?:-\d{4})?$/.test(value) || 'Enter a valid US ZIP code',
+            })}
+          />
         </div>
       </section>
 
       <section className="card space-y-4 p-6">
         <h2 className="text-base font-semibold text-navy-900">Property Details</h2>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <Input label="Bedrooms" id="bedrooms" type="number" min="0" {...register('bedrooms')} />
           <Input label="Bathrooms" id="bathrooms" type="number" min="0" {...register('bathrooms')} />
           <Input label="Parking Spaces" id="parkingSpaces" type="number" min="0" {...register('parkingSpaces')} />
           <Input
-            label="Area (sqm)"
+            label={`Area (${watch('areaUnit') || (isUS ? 'sq ft' : 'sqm')})`}
             id="area"
             type="number"
             min="0"
             error={errors.area?.message}
             {...register('area', { required: 'Area is required' })}
           />
+          <Select
+            label="Area Unit"
+            id="areaUnit"
+            options={[
+              { value: 'sq ft', label: 'Square feet (sq ft)' },
+              { value: 'sqm', label: 'Square meters (sqm)' },
+            ]}
+            error={errors.areaUnit?.message}
+            {...register('areaUnit', { required: 'Area unit is required' })}
+          />
           <Input label="Year Built" id="yearBuilt" type="number" min="1900" {...register('yearBuilt')} />
+          <Input
+            label="Currency (ISO code)"
+            id="currency"
+            maxLength="3"
+            placeholder={isUS ? 'USD' : 'e.g. NGN'}
+            className="uppercase"
+            error={errors.currency?.message}
+            {...currencyRegistration}
+            onChange={(event) => {
+              currencyRegistration.onChange(event);
+              if (initialValues && event.target.value.toUpperCase() !== String(initialValues.currency || '').toUpperCase()) {
+                setValue('price', '');
+              }
+            }}
+          />
+          {listingType === 'rent' && (
+            <Select
+              label="Rent Period"
+              id="rentPeriod"
+              options={isUS
+                ? [{ value: 'monthly', label: 'Per month' }]
+                : [
+                    { value: 'monthly', label: 'Per month' },
+                    { value: 'yearly', label: 'Per year' },
+                  ]}
+              error={errors.rentPeriod?.message}
+              {...register('rentPeriod', { required: 'Rent period is required' })}
+            />
+          )}
         </div>
       </section>
 

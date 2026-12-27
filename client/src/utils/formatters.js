@@ -1,14 +1,17 @@
-export const formatPrice = (price, listingType) => {
-  const formatted = new Intl.NumberFormat('en-NG', {
+export const formatPrice = (price, listingType, currency = 'USD', rentPeriod = 'monthly') => {
+  const formatted = new Intl.NumberFormat('en-US', {
     style: 'currency',
-    currency: 'NGN',
+    currency,
     maximumFractionDigits: 0,
   }).format(price || 0);
 
-  return listingType === 'rent' ? `${formatted}/year` : formatted;
+  if (listingType !== 'rent') return formatted;
+  return `${formatted}/${rentPeriod === 'yearly' ? 'year' : 'mo'}`;
 };
 
-export const formatNumber = (value) => new Intl.NumberFormat('en-NG').format(value || 0);
+export const formatNumber = (value) => new Intl.NumberFormat('en-US').format(value || 0);
+
+export const formatArea = (area, areaUnit) => `${formatNumber(area)} ${areaUnit}`;
 
 export const formatDate = (date) =>
   new Date(date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });

@@ -383,7 +383,11 @@ const updateProperty = asyncHandler(async (req, res) => {
   if (req.body.country !== undefined && isUnitedStates(property.country)) {
     property.state = String(property.state).toUpperCase();
   }
-  if (req.body.currency !== undefined && String(req.body.currency).toUpperCase() !== property.currency && Number(req.body.price) === property.price) {
+  if (
+    req.body.currency !== undefined &&
+    String(req.body.currency).toUpperCase() !== property.currency &&
+    (!req.body.price || Number(req.body.price) === property.price)
+  ) {
     throw new ApiError(400, 'Currency changed. Enter a new price amount; prices are not converted automatically');
   }
   property.currency = String(property.currency || (isUnitedStates(property.country) ? 'USD' : '')).toUpperCase();
