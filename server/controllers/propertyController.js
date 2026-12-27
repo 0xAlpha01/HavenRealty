@@ -3,6 +3,8 @@ const ApiError = require('../utils/apiError');
 const Property = require('../models/Property');
 const { uploadImage, deleteImage } = require('../utils/uploadImage');
 const { buildKey, getCache, setCache, invalidateByPrefix } = require('../services/cacheService');
+const { UNITED_STATES, isUnitedStates, normalizePropertyLocation } = require('../utils/propertyLocation');
+const { hasDiscriminatoryPreference } = require('../utils/fairHousing');
 
 const PROPERTIES_CACHE_PREFIX = 'properties';
 const LIST_TTL_SECONDS = 120;
@@ -21,6 +23,31 @@ const SORT_OPTIONS = {
   most_viewed: { views: -1 },
 };
 
+const validateListingValues = ({ country, currency, areaUnit, listingType, rentPeriod }) => {
+  const normalizedCountry = country || UNITED_STATES;
+  const normalizedCurrency = String(currency || (isUnitedStates(normalizedCountry) ? 'USD' : '')).toUpperCase();
+
+  if (!/^[A-Z]{3}$/.test(normalizedCurrency)) {
+    throw new ApiError(400, 'Enter a valid three-letter ISO currency code');
+  }
+  if (!['sq ft', 'sqm'].includes(areaUnit)) {
+    throw new ApiError(400, 'Select a valid area unit');
+  }
+  if (isUnitedStates(normalizedCountry) && normalizedCurrency !== 'USD') {
+    throw new ApiError(400, 'US listings must use USD');
+  }
+  if (isUnitedStates(normalizedCountry) && listingType === 'rent' && rentPeriod !== 'monthly') {
+    throw new ApiError(400, 'US rental prices must be listed per month');
+  }
+  return { country: normalizedCountry, currency: normalizedCurrency };
+};
+
+const validateListingCopy = (title, description) => {
+  if (hasDiscriminatoryPreference(`${title || ''}\n${description || ''}`)) {
+    throw new ApiError(400, 'Listing text cannot express a preference or exclusion based on a protected class');
+  }
+};
+
 const buildFilterQuery = (query, { publicOnly = true } = {}) => {
   const filter = {};
 
@@ -37,10 +64,23 @@ const buildFilterQuery = (query, { publicOnly = true } = {}) => {
   if (query.type) filter.propertyType = query.type;
   if (query.propertyType) filter.propertyType = query.propertyType;
   if (query.listingType) filter.listingType = query.listingType;
+  const country = query.country || UNITED_STATES;
+  const currency = query.currency || (isUnitedStates(country) ? 'USD' : '');
+  filter.country = new RegExp(`^${country.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
+  if (currency) filter.currency = String(currency).toUpperCase();
   if (query.city) filter.city = new RegExp(query.city, 'i');
-  if (query.state) filter.state = new RegExp(query.state, 'i');
+  if (query.state) {
+    filter.state = isUnitedStates(country)
+      ? String(query.state).toUpperCase()
+      : new RegExp(query.state, 'i');
+  }
+  const postalCode = query.postalCode || query.zip;
+  if (postalCode) filter.postalCode = new RegExp(`^${String(postalCode).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
 
   if (query.minPrice || query.maxPrice) {
+    if (!currency) {
+      throw new ApiError(400, 'Select a currency before filtering by price');
+    }
     filter.price = {};
     if (query.minPrice) filter.price.$gte = Number(query.minPrice);
     if (query.maxPrice) filter.price.$lte = Number(query.maxPrice);
@@ -79,6 +119,11 @@ const getProperties = asyncHandler(async (req, res) => {
   const limit = Math.min(Math.max(Number(req.query.limit) || 12, 1), 50);
   const skip = (page - 1) * limit;
 
+  const country = req.query.country || UNITED_STATES;
+  const currency = req.query.currency || (isUnitedStates(country) ? 'USD' : '');
+  if (['price_asc', 'price_low', 'price_desc', 'price_high'].includes(req.query.sort) && !currency) {
+    throw new ApiError(400, 'Select a currency before sorting by price');
+  }
   const filter = buildFilterQuery(req.query, { publicOnly: true });
   const sort = SORT_OPTIONS[req.query.sort] || SORT_OPTIONS.newest;
 
@@ -110,7 +155,11 @@ const getFeaturedProperties = asyncHandler(async (req, res) => {
   }
 
   const limit = Math.min(Number(req.query.limit) || 6, 20);
-  const properties = await Property.find({ status: 'approved', isFeatured: true })
+  const country = req.query.country || UNITED_STATES;
+  const currency = req.query.currency || (isUnitedStates(country) ? 'USD' : '');
+  const featuredFilter = { status: 'approved', isFeatured: true, country };
+  if (currency) featuredFilter.currency = String(currency).toUpperCase();
+  const properties = await Property.find(featuredFilter)
     .sort({ createdAt: -1 })
     .limit(limit)
     .populate('owner', 'fullName email phone avatar role');
@@ -131,7 +180,7 @@ const getPropertyCategoryCounts = asyncHandler(async (req, res) => {
   }
 
   const counts = await Property.aggregate([
-    { $match: { status: 'approved' } },
+    { $match: { status: 'approved', country: UNITED_STATES, currency: 'USD' } },
     { $group: { _id: '$propertyType', count: { $sum: 1 } } },
   ]);
 
@@ -202,18 +251,39 @@ const createProperty = asyncHandler(async (req, res) => {
     city,
     state,
     country,
+    postalCode,
     bedrooms,
     bathrooms,
     parkingSpaces,
     area,
+    areaUnit,
+    currency,
+    rentPeriod,
     yearBuilt,
     amenities,
     features,
   } = req.body;
 
-  if (!title || !description || !price || !propertyType || !listingType || !address || !city || !state || !area) {
+  if (!title || !description || !price || !propertyType || !listingType || !address || !city || !state || !postalCode || !area) {
     throw new ApiError(400, 'Please fill in all required property fields');
   }
+
+  const normalizedCountry = country || UNITED_STATES;
+  const normalizedState = isUnitedStates(normalizedCountry) ? String(state).toUpperCase() : state;
+  const listingValues = validateListingValues({
+    country: normalizedCountry,
+    currency: currency || (isUnitedStates(normalizedCountry) ? 'USD' : ''),
+    areaUnit,
+    listingType,
+    rentPeriod,
+  });
+  const locationError = normalizePropertyLocation({
+    country: listingValues.country,
+    state: normalizedState,
+    postalCode,
+  });
+  if (locationError) throw new ApiError(400, locationError);
+  validateListingCopy(title, description);
 
   const files = req.files || [];
   if (files.length === 0) {
@@ -243,12 +313,16 @@ const createProperty = asyncHandler(async (req, res) => {
     listingType,
     address,
     city,
-    state,
-    country: country || 'Nigeria',
+    state: normalizedState,
+    country: listingValues.country,
+    postalCode,
+    currency: listingValues.currency,
     bedrooms: bedrooms || 0,
     bathrooms: bathrooms || 0,
     parkingSpaces: parkingSpaces || 0,
     area,
+    areaUnit,
+    rentPeriod,
     yearBuilt: yearBuilt || undefined,
     amenities: parseList(amenities),
     features: parseList(features),
@@ -291,16 +365,34 @@ const updateProperty = asyncHandler(async (req, res) => {
     'city',
     'state',
     'country',
+    'postalCode',
+    'currency',
     'bedrooms',
     'bathrooms',
     'parkingSpaces',
     'area',
+    'areaUnit',
+    'rentPeriod',
     'yearBuilt',
   ];
 
   updatableFields.forEach((field) => {
     if (req.body[field] !== undefined) property[field] = req.body[field];
   });
+
+  if (req.body.country !== undefined && isUnitedStates(property.country)) {
+    property.state = String(property.state).toUpperCase();
+  }
+  if (req.body.currency !== undefined && String(req.body.currency).toUpperCase() !== property.currency && Number(req.body.price) === property.price) {
+    throw new ApiError(400, 'Currency changed. Enter a new price amount; prices are not converted automatically');
+  }
+  property.currency = String(property.currency || (isUnitedStates(property.country) ? 'USD' : '')).toUpperCase();
+  const locationError = normalizePropertyLocation(property);
+  if (locationError) throw new ApiError(400, locationError);
+  validateListingCopy(property.title, property.description);
+  const listingValues = validateListingValues(property);
+  property.country = listingValues.country;
+  property.currency = listingValues.currency;
 
   const parseList = (value) => {
     if (!value) return undefined;
