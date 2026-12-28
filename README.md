@@ -8,14 +8,14 @@ There is **no payment system**  this platform is strictly for property discovery
 
 ## Features
 
-- **Authentication**: JWT-based register/login/logout, protected routes, role-based authorization (user, agent, admin), profile management, password change.
+- **Authentication**: JWT-based register/login/logout, protected routes, role-based authorization (user, agent, admin), profile management, and password change. Registration and profile updates require an ISO country; the United States is the default, US accounts select a state, and international accounts can enter an optional region. Phone numbers use international country-code format.
 - **Property listings**: full CRUD, multi-image upload (Cloudinary or local disk fallback), search, filters (location, type, listing type, price range, bedrooms, bathrooms, amenities), sorting, pagination.
 - **Location and pricing**: US listings use two-letter state codes, validated ZIP codes, USD, square feet, and monthly rents by default; international listings retain their ISO currency, area unit, and rent period.
 - **Fair Housing**: listing submissions reject explicit protected-class preferences or exclusions; browse filters are limited to property and location attributes.
 - **Favorites**: save/unsave properties, dedicated favorites dashboard.
-- **Inquiries**: contact-agent form on every listing, inquiry inbox for both sender and recipient, status tracking (pending/contacted/closed).
+- **Inquiries**: contact-agent form on listings, inquiry inbox for both sender and recipient, and status tracking. Signed-in users can send a rental request for an approved US rental with a move-in date, stay length, occupant count, and message. Owners can reply or accept/decline; acceptance is not a confirmed booking and no payment is collected. Applicant nationality is not used to filter or rank requests.
 - **Messaging**: lightweight REST-based direct messaging between users with conversation threads and unread counts.
-- **Agents directory**: public agent listing and profile pages showing an agent's approved properties.
+- **Agents directory**: public agent listing and profile pages showing an agent's approved properties. Demo properties and agents are identified with a Demo label.
 - **Admin dashboard**: platform statistics with charts, user management (deactivate/delete), property moderation (approve/reject/delete), pending-listing queue, reported-property review.
 - **Property reporting**: users can flag a listing; admins review and dismiss or delete it from the Reports page.
 - **Emails**: Nodemailer notifications for inquiries, approvals, and rejections (fails gracefully if SMTP isn't configured). Registration has no email verification step.
@@ -115,16 +115,15 @@ If SMTP variables are left blank, the app logs a skipped-email message instead o
 
 ## Database Seeding
 
-Populates the database with 1 admin, 5 agents, and 15 clearly fictional US properties across several states. US property prices are in USD, rental prices are monthly, and areas are in square feet.
+Populates the database with 1 admin, 5 demo agents, and the 16 fictional US demo properties. US property prices are in USD, rental prices are monthly, and areas are in square feet. Agent portraits use Unsplash images under the [Unsplash License](https://unsplash.com/license).
 
 ```bash
 cd server
-npm run migrate:international # preserve legacy listings as Nigeria / NGN / sqm
 npm run seed          # seed the database
 npm run seed:destroy  # wipe all collections without reseeding
 ```
 
-Run the migration once against the existing database before deploying the new version. It updates only legacy property documents missing a currency field, preserves their price numbers, and is safe to run more than once. Legacy rental prices remain yearly and areas remain in square meters. Since existing records have no postal-code data, the migration does not invent postal codes; add them when editing legacy listings.
+**Both seed commands clear users, properties, favorites, inquiries, and messages before running. Use them only with an isolated local/demo database; never run them against production or a live database.** The international-property migration is not part of routine setup and must only be run after a separate backup and review.
 
 
 ## Running the Application
@@ -155,7 +154,7 @@ After seeding:
 | Role  | Email                        | Password       |
 |-------|-------------------------------|-----------------|
 | Admin | value of `ADMIN_EMAIL`        | value of `ADMIN_PASSWORD` |
-| Agent | ava.johnson@example.com (and 4 others) | password123 |
+| Agent | ava.johnson@example.com, mateo.brooks@example.com, priya.shah@example.com, jordan.lee@example.com, camille.rivera@example.com | password123 |
 
 Admin accounts are never created through the public registration form — only via the seed script / environment variables.
 
