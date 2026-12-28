@@ -10,10 +10,16 @@ import inquiryService from '../../services/inquiryService';
 import { getErrorMessage } from '../../services/api';
 import { formatDate } from '../../utils/formatters';
 
-const STATUS_OPTIONS = [
+const GENERAL_STATUS_OPTIONS = [
   { value: 'pending', label: 'Pending' },
   { value: 'contacted', label: 'Contacted' },
   { value: 'closed', label: 'Closed' },
+];
+const RENTAL_STATUS_OPTIONS = [
+  ...GENERAL_STATUS_OPTIONS.slice(0, 2),
+  { value: 'accepted', label: 'Accept Request' },
+  { value: 'declined', label: 'Decline Request' },
+  GENERAL_STATUS_OPTIONS[2],
 ];
 
 const Inquiries = () => {
@@ -102,7 +108,7 @@ const Inquiries = () => {
                   {scope === 'received' ? (
                     <Select
                       id={`status-${inquiry._id}`}
-                      options={STATUS_OPTIONS}
+                      options={inquiry.requestType === 'rental_request' ? RENTAL_STATUS_OPTIONS : GENERAL_STATUS_OPTIONS}
                       value={inquiry.status}
                       disabled={updatingId === inquiry._id}
                       onChange={(e) => handleStatusChange(inquiry._id, e.target.value)}
@@ -112,6 +118,17 @@ const Inquiries = () => {
                     <Badge status={inquiry.status} />
                   )}
                 </div>
+
+                {inquiry.requestType === 'rental_request' && (
+                  <div className="mt-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+                    <p>Move-in date: {formatDate(inquiry.moveInDate)}</p>
+                    <p>Length of stay: {inquiry.lengthOfStay}</p>
+                    <p>Number of people: {inquiry.occupantCount}</p>
+                    <p className="mt-2 font-medium">
+                      Accepting this request does not confirm a booking. No payment is collected.
+                    </p>
+                  </div>
+                )}
 
                 <p className="mt-3 text-sm text-slate-600">{inquiry.message}</p>
 
@@ -123,6 +140,14 @@ const Inquiries = () => {
                   <span className="flex items-center gap-1">
                     <Phone size={13} /> {inquiry.phone}
                   </span>
+                  {scope === 'received' && inquiry.requestType === 'rental_request' && inquiry.user?._id && (
+                    <Link
+                      to={`/dashboard/messages?to=${inquiry.user._id}`}
+                      className="font-medium text-navy-700 hover:underline"
+                    >
+                      Reply
+                    </Link>
+                  )}
                 </div>
               </div>
             ))}

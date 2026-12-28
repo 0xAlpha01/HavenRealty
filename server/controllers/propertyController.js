@@ -148,7 +148,11 @@ const getProperties = asyncHandler(async (req, res) => {
   const sort = SORT_OPTIONS[req.query.sort] || SORT_OPTIONS.newest;
 
   const [properties, total] = await Promise.all([
-    Property.find(filter).sort(sort).skip(skip).limit(limit).populate('owner', 'fullName email phone avatar role'),
+    Property.find(filter)
+      .sort(sort)
+      .skip(skip)
+      .limit(limit)
+      .populate('owner', 'fullName email phone avatar role agencyName isDemo'),
     Property.countDocuments(filter),
   ]);
 
@@ -182,7 +186,7 @@ const getFeaturedProperties = asyncHandler(async (req, res) => {
   const properties = await Property.find(featuredFilter)
     .sort({ createdAt: -1 })
     .limit(limit)
-    .populate('owner', 'fullName email phone avatar role');
+    .populate('owner', 'fullName email phone avatar role agencyName isDemo');
 
   const payload = { success: true, data: properties };
   await setCache(cacheKey, payload, FEATURED_TTL_SECONDS);
@@ -228,7 +232,7 @@ const getMyProperties = asyncHandler(async (req, res) => {
 const getPropertyById = asyncHandler(async (req, res) => {
   const property = await Property.findById(req.params.id).populate(
     'owner',
-    'fullName email phone avatar role bio location createdAt'
+    'fullName email phone avatar role bio location agencyName isDemo createdAt'
   );
 
   if (!property) {

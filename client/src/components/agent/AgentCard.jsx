@@ -12,7 +12,11 @@ const AgentCard = ({ agent }) => (
         </div>
       )}
     </div>
-    <h3 className="mt-4 flex items-center gap-1 text-base font-semibold text-navy-900">{agent.fullName}</h3>
+    <div className="mt-4 flex items-center gap-2">
+      <h3 className="text-base font-semibold text-navy-900">{agent.fullName}</h3>
+      {agent.isDemo && <span className="badge bg-amber-100 text-amber-900">Demo</span>}
+    </div>
+    {agent.agencyName && <p className="mt-1 text-xs font-medium text-slate-600">{agent.agencyName}</p>}
     {agent.location && (
       <p className="mt-1 flex items-center gap-1 text-xs text-slate-500">
         <MapPin size={13} /> {agent.location}

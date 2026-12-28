@@ -6,6 +6,7 @@ const sendEmail = require('../services/emailService');
 const { uploadImage, deleteImage } = require('../utils/uploadImage');
 const { hashValue } = require('../utils/tokens');
 const { passwordResetEmailTemplate } = require('../utils/emailTemplates');
+const { normalizeAccountLocation, normalizeInternationalPhone } = require('../utils/userValidation');
 
 const sanitizeUser = (user) => user.toSafeObject();
 
@@ -15,10 +16,18 @@ const GENERIC_RESET_MESSAGE = 'If an account exists with this email, a password 
 // @route   POST /api/auth/register
 // @access  Public
 const register = asyncHandler(async (req, res) => {
-  const { fullName, email, phone, password, confirmPassword } = req.body;
+  const { fullName, email, phone, password, confirmPassword, country, state } = req.body;
 
-  if (!fullName || !email || !phone || !password || !confirmPassword) {
+  if (!fullName || !email || !phone || !password || !confirmPassword || !country) {
     throw new ApiError(400, 'All fields are required');
+  }
+
+  const accountLocation = normalizeAccountLocation(country, state);
+  if (accountLocation.error) throw new ApiError(400, accountLocation.error);
+
+  const normalizedPhone = normalizeInternationalPhone(phone);
+  if (!normalizedPhone) {
+    throw new ApiError(400, 'Enter a valid phone number with its international country code');
   }
 
   if (password !== confirmPassword) {
@@ -37,7 +46,9 @@ const register = asyncHandler(async (req, res) => {
   const user = new User({
     fullName,
     email,
-    phone,
+    phone: normalizedPhone,
+    country: accountLocation.country,
+    state: accountLocation.state,
     password,
     role: 'user',
   });
@@ -47,7 +58,13 @@ const register = asyncHandler(async (req, res) => {
   res.status(201).json({
     success: true,
     message: 'Registration successful. You can now log in.',
-    data: { userId: user._id, email: user.email, phone: user.phone },
+    data: {
+      userId: user._id,
+      email: user.email,
+      phone: user.phone,
+      country: user.country,
+      state: user.state,
+    },
   });
 });
 
@@ -168,11 +185,21 @@ const resetPassword = asyncHandler(async (req, res) => {
 // @route   PUT /api/auth/profile
 // @access  Private
 const updateProfile = asyncHandler(async (req, res) => {
-  const { fullName, phone, bio, location } = req.body;
+  const { fullName, phone, bio, location, country, state } = req.body;
   const user = await User.findById(req.user._id);
 
+  const accountLocation = normalizeAccountLocation(country, state);
+  if (accountLocation.error) throw new ApiError(400, accountLocation.error);
+
+  const normalizedPhone = normalizeInternationalPhone(phone);
+  if (!normalizedPhone) {
+    throw new ApiError(400, 'Enter a valid phone number with its international country code');
+  }
+
   if (fullName) user.fullName = fullName;
-  if (phone) user.phone = phone;
+  user.phone = normalizedPhone;
+  user.country = accountLocation.country;
+  user.state = accountLocation.state;
   if (bio !== undefined) user.bio = bio;
   if (location !== undefined) user.location = location;
 

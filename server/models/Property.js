@@ -98,6 +98,7 @@ const propertySchema = new mongoose.Schema(
     },
     rejectionReason: { type: String, default: '' },
     isFeatured: { type: Boolean, default: false },
+    isDemo: { type: Boolean, default: false },
     views: { type: Number, default: 0 },
     owner: {
       type: mongoose.Schema.Types.ObjectId,

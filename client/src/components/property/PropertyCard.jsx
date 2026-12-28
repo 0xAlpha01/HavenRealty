@@ -36,6 +36,7 @@ const PropertyCard = ({ property, showStatus = false }) => {
             <span className="badge bg-navy-900/85 text-white">
               For {property.listingType === 'rent' ? 'Rent' : 'Sale'}
             </span>
+            {property.isDemo && <span className="badge bg-amber-100 text-amber-900">Demo</span>}
             {showStatus && <Badge status={property.status} />}
           </div>
 

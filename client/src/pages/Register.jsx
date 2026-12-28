@@ -4,9 +4,13 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import { Building2 } from 'lucide-react';
 import Input from '../components/ui/Input';
+import Select from '../components/ui/Select';
 import Button from '../components/ui/Button';
 import { useAuth } from '../context/AuthContext';
 import { getErrorMessage } from '../services/api';
+import { COUNTRY_OPTIONS } from '../utils/countries';
+import { US_STATES } from '../utils/propertyLocation';
+import { isValidInternationalPhone } from '../utils/phone';
 
 const Register = () => {
   const { register: registerUser, isAuthenticated } = useAuth();
@@ -17,8 +21,11 @@ const Register = () => {
     register,
     handleSubmit,
     watch,
+    setValue,
     formState: { errors },
-  } = useForm();
+  } = useForm({ defaultValues: { country: 'US', state: '' } });
+  const country = watch('country', 'US');
+  const countryRegistration = register('country', { required: 'Country is required' });
 
   useEffect(() => {
     document.title = 'Register | Haven Realty';
@@ -76,10 +83,42 @@ const Register = () => {
             label="Phone Number"
             id="phone"
             type="tel"
-            placeholder="+1 (202) 555-0147"
+            placeholder="+1 202 555 0147"
             error={errors.phone?.message}
-            {...register('phone', { required: 'Phone number is required' })}
+            {...register('phone', {
+              required: 'Phone number is required',
+              validate: (value) =>
+                isValidInternationalPhone(value) || 'Enter a valid number with its international country code',
+            })}
           />
+          <Select
+            label="Country"
+            id="country"
+            options={COUNTRY_OPTIONS}
+            error={errors.country?.message}
+            {...countryRegistration}
+            onChange={(event) => {
+              countryRegistration.onChange(event);
+              setValue('state', '');
+            }}
+          />
+          {country === 'US' ? (
+            <Select
+              label="State"
+              id="state"
+              options={US_STATES}
+              placeholder="Select state"
+              error={errors.state?.message}
+              {...register('state', { required: 'State is required' })}
+            />
+          ) : (
+            <Input
+              label="State / Region (optional)"
+              id="state"
+              error={errors.state?.message}
+              {...register('state', { maxLength: { value: 100, message: 'State or region is too long' } })}
+            />
+          )}
           <Input
             label="Password"
             id="password"

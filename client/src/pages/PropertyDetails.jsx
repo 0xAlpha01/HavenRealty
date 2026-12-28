@@ -28,7 +28,7 @@ import inquiryService from '../services/inquiryService';
 import { useAuth } from '../context/AuthContext';
 import { getErrorMessage } from '../services/api';
 import { formatArea, formatDate, formatNumber, formatPrice, propertyTypeLabel } from '../utils/formatters';
-import { formatState } from '../utils/propertyLocation';
+import { formatState, isUnitedStates } from '../utils/propertyLocation';
 
 const PropertyDetails = () => {
   const { id } = useParams();
@@ -42,6 +42,10 @@ const PropertyDetails = () => {
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState('');
   const [reporting, setReporting] = useState(false);
+  const isUsRental = Boolean(
+    property && property.listingType === 'rent' && isUnitedStates(property.country)
+  );
+  const today = new Date().toISOString().slice(0, 10);
 
   const {
     register,
@@ -100,9 +104,21 @@ const PropertyDetails = () => {
 
     setSubmitting(true);
     try {
-      await inquiryService.createInquiry({ propertyId: property._id, ...data });
-      toast.success('Message sent to the agent');
-      reset({ name: user.fullName, email: user.email, phone: user.phone, message: '' });
+      await inquiryService.createInquiry({
+        propertyId: property._id,
+        ...(isUsRental ? { requestType: 'rental_request' } : {}),
+        ...data,
+      });
+      toast.success(isUsRental ? 'Rental request sent to the owner' : 'Message sent to the agent');
+      reset({
+        name: user.fullName,
+        email: user.email,
+        phone: user.phone,
+        message: '',
+        moveInDate: '',
+        lengthOfStay: '',
+        occupantCount: '',
+      });
     } catch (error) {
       toast.error(getErrorMessage(error));
     } finally {
@@ -156,6 +172,7 @@ const PropertyDetails = () => {
               <span className="badge bg-navy-900 text-white">
                 For {property.listingType === 'rent' ? 'Rent' : 'Sale'}
               </span>
+              {property.isDemo && <span className="badge ml-2 bg-amber-100 text-amber-900">Demo</span>}
               {isOwner && <span className="badge ml-2 bg-amber-100 text-amber-700">Your Listing - {property.status}</span>}
               <h1 className="mt-3 text-2xl font-bold text-navy-900 sm:text-3xl">{property.title}</h1>
               <p className="mt-2 flex items-center gap-1.5 text-sm text-slate-500">
@@ -279,41 +296,98 @@ const PropertyDetails = () => {
                   {property.owner.fullName}
                 </Link>
                 <p className="text-xs text-slate-500">{property.owner.phone}</p>
+                {property.owner.agencyName && (
+                  <p className="text-xs text-slate-500">{property.owner.agencyName}</p>
+                )}
               </div>
             </div>
           </div>
 
           {!isOwner && (
             <div className="card p-5">
-              <h3 className="text-sm font-semibold text-navy-900">Contact Agent</h3>
+              <h3 className="text-sm font-semibold text-navy-900">
+                {isUsRental ? 'Request to Rent' : 'Contact Agent'}
+              </h3>
+              {isUsRental && (
+                <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                  This sends a rental request, not a confirmed booking. No online payment is collected.
+                </p>
+              )}
               <form onSubmit={handleSubmit(onSubmitInquiry)} className="mt-4 space-y-3">
-                <Input
-                  id="name"
-                  placeholder="Your name"
-                  error={errors.name?.message}
-                  {...register('name', { required: 'Name is required' })}
-                />
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="Your email"
-                  error={errors.email?.message}
-                  {...register('email', { required: 'Email is required' })}
-                />
-                <Input
-                  id="phone"
-                  placeholder="Your phone number"
-                  error={errors.phone?.message}
-                  {...register('phone', { required: 'Phone number is required' })}
-                />
+                {isUsRental ? (
+                  <>
+                    {user && (
+                      <p className="text-xs text-slate-500">
+                        Requesting as {user.fullName} ({user.email})
+                      </p>
+                    )}
+                    <Input
+                      label="Move-in date"
+                      id="moveInDate"
+                      type="date"
+                      min={today}
+                      error={errors.moveInDate?.message}
+                      {...register('moveInDate', {
+                        required: 'Move-in date is required',
+                        validate: (value) => value >= today || 'Choose today or a future date',
+                      })}
+                    />
+                    <Input
+                      label="Length of stay"
+                      id="lengthOfStay"
+                      placeholder="e.g. 12 months"
+                      error={errors.lengthOfStay?.message}
+                      {...register('lengthOfStay', {
+                        required: 'Length of stay is required',
+                        maxLength: { value: 100, message: 'Length of stay is too long' },
+                      })}
+                    />
+                    <Input
+                      label="Number of people"
+                      id="occupantCount"
+                      type="number"
+                      min="1"
+                      step="1"
+                      error={errors.occupantCount?.message}
+                      {...register('occupantCount', {
+                        required: 'Number of people is required',
+                        valueAsNumber: true,
+                        min: { value: 1, message: 'Enter at least one person' },
+                        validate: (value) => Number.isInteger(value) || 'Enter a whole number',
+                      })}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <Input
+                      id="name"
+                      placeholder="Your name"
+                      error={errors.name?.message}
+                      {...register('name', { required: 'Name is required' })}
+                    />
+                    <Input
+                      id="email"
+                      type="email"
+                      placeholder="Your email"
+                      error={errors.email?.message}
+                      {...register('email', { required: 'Email is required' })}
+                    />
+                    <Input
+                      id="phone"
+                      placeholder="Your phone number"
+                      error={errors.phone?.message}
+                      {...register('phone', { required: 'Phone number is required' })}
+                    />
+                  </>
+                )}
                 <Textarea
                   id="message"
-                  placeholder="I'm interested in this property..."
+                  placeholder={isUsRental ? 'Tell the owner about your rental request...' : "I'm interested in this property..."}
                   error={errors.message?.message}
                   {...register('message', { required: 'Message is required', minLength: { value: 10, message: 'Message is too short' } })}
                 />
                 <Button type="submit" loading={submitting} className="w-full">
-                  Send Message
+                  {isUsRental ? 'Send Rental Request' : 'Send Message'}
                 </Button>
               </form>
             </div>

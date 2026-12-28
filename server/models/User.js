@@ -27,6 +27,13 @@ const userSchema = new mongoose.Schema(
       required: [true, 'Phone number is required'],
       trim: true,
     },
+    country: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      match: [/^[A-Z]{2}$/, 'Country must be an ISO 3166-1 alpha-2 code'],
+    },
+    state: { type: String, trim: true, maxlength: 100 },
     password: {
       type: String,
       required: [true, 'Password is required'],
@@ -44,7 +51,9 @@ const userSchema = new mongoose.Schema(
     },
     bio: { type: String, default: '', maxlength: 1000 },
     location: { type: String, default: '' },
+    agencyName: { type: String, trim: true, maxlength: 120 },
     isAgent: { type: Boolean, default: false },
+    isDemo: { type: Boolean, default: false },
     isActive: { type: Boolean, default: true },
 
     passwordResetTokenHash: { type: String, select: false },

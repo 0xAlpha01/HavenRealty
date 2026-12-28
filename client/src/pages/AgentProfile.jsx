@@ -53,7 +53,9 @@ const AgentProfile = () => {
         <div className="flex-1 text-center sm:text-left">
           <h1 className="flex items-center justify-center gap-2 text-2xl font-bold text-navy-900 sm:justify-start">
             {agent.fullName}
+            {agent.isDemo && <span className="badge bg-amber-100 text-amber-900">Demo</span>}
           </h1>
+          {agent.agencyName && <p className="mt-1 text-sm font-medium text-slate-600">{agent.agencyName}</p>}
           {agent.location && (
             <p className="mt-1 flex items-center justify-center gap-1 text-sm text-slate-500 sm:justify-start">
               <MapPin size={14} /> {agent.location}

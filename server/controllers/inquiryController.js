@@ -3,15 +3,30 @@ const ApiError = require('../utils/apiError');
 const Inquiry = require('../models/Inquiry');
 const Property = require('../models/Property');
 const sendEmail = require('../services/emailService');
+const { isUnitedStates } = require('../utils/propertyLocation');
 
 // @desc    Create a property inquiry
 // @route   POST /api/inquiries
 // @access  Private
 const createInquiry = asyncHandler(async (req, res) => {
-  const { propertyId, name, email, phone, message } = req.body;
+  const {
+    propertyId,
+    name,
+    email,
+    phone,
+    message,
+    requestType = 'general',
+    moveInDate,
+    lengthOfStay,
+    occupantCount,
+  } = req.body;
 
-  if (!propertyId || !name || !email || !phone || !message) {
+  if (!propertyId || !message || !['general', 'rental_request'].includes(requestType)) {
     throw new ApiError(400, 'All fields are required');
+  }
+
+  if (requestType === 'general' && (!name || !email || !phone)) {
+    throw new ApiError(400, 'All contact fields are required');
   }
 
   const property = await Property.findById(propertyId);
@@ -19,27 +34,81 @@ const createInquiry = asyncHandler(async (req, res) => {
     throw new ApiError(404, 'Property not found');
   }
 
+  let rentalDetails = {};
+  let inquiryName = name;
+  let inquiryEmail = email;
+  let inquiryPhone = phone;
+  if (requestType === 'rental_request') {
+    if (
+      property.status !== 'approved' ||
+      property.listingType !== 'rent' ||
+      !isUnitedStates(property.country)
+    ) {
+      throw new ApiError(400, 'Rental requests are available only for approved US rental listings');
+    }
+    if (String(property.owner) === String(req.user._id)) {
+      throw new ApiError(400, 'You cannot request to rent your own listing');
+    }
+
+    const dateOnly = String(moveInDate || '');
+    const parsedMoveInDate = new Date(`${dateOnly}T00:00:00.000Z`);
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(dateOnly) ||
+      Number.isNaN(parsedMoveInDate.getTime()) ||
+      parsedMoveInDate.toISOString().slice(0, 10) !== dateOnly ||
+      dateOnly < new Date().toISOString().slice(0, 10)
+    ) {
+      throw new ApiError(400, 'Choose a valid move-in date that is today or later');
+    }
+
+    const normalizedLength = String(lengthOfStay || '').trim();
+    const normalizedOccupantCount = Number(occupantCount);
+    if (!normalizedLength || normalizedLength.length > 100) {
+      throw new ApiError(400, 'Enter a valid length of stay');
+    }
+    if (!Number.isInteger(normalizedOccupantCount) || normalizedOccupantCount < 1) {
+      throw new ApiError(400, 'Enter a valid number of occupants');
+    }
+    if (!String(message).trim()) {
+      throw new ApiError(400, 'Message is required');
+    }
+
+    inquiryName = req.user.fullName;
+    inquiryEmail = req.user.email;
+    inquiryPhone = req.user.phone;
+    rentalDetails = {
+      moveInDate: parsedMoveInDate,
+      lengthOfStay: normalizedLength,
+      occupantCount: normalizedOccupantCount,
+    };
+  }
+
   const inquiry = await Inquiry.create({
     user: req.user._id,
     property: property._id,
     owner: property.owner,
-    name,
-    email,
-    phone,
-    message,
+    name: inquiryName,
+    email: inquiryEmail,
+    phone: inquiryPhone,
+    message: String(message).trim(),
+    requestType,
+    ...rentalDetails,
   });
 
   const populated = await inquiry.populate('property', 'title');
 
   sendEmail({
-    to: email,
-    subject: `Inquiry received for ${property.title}`,
-    html: `<p>Hi ${name},</p><p>Thanks for your interest in <strong>${property.title}</strong>. The property owner will contact you shortly.</p>`,
+    to: inquiryEmail,
+    subject: `${requestType === 'rental_request' ? 'Rental request' : 'Inquiry'} received for ${property.title}`,
+    html:
+      requestType === 'rental_request'
+        ? `<p>Hi ${inquiryName},</p><p>Your rental request for <strong>${property.title}</strong> was sent to the listing owner. This is not a confirmed booking and no payment was processed.</p>`
+        : `<p>Hi ${inquiryName},</p><p>Thanks for your interest in <strong>${property.title}</strong>. The property owner will contact you shortly.</p>`,
   });
 
   res.status(201).json({
     success: true,
-    message: 'Inquiry sent successfully',
+    message: requestType === 'rental_request' ? 'Rental request sent successfully' : 'Inquiry sent successfully',
     data: populated,
   });
 });
@@ -53,7 +122,7 @@ const getInquiries = asyncHandler(async (req, res) => {
 
   const inquiries = await Inquiry.find(filter)
     .sort({ createdAt: -1 })
-    .populate('property', 'title images price city state')
+    .populate('property', 'title images price city state listingType rentPeriod')
     .populate('user', 'fullName email avatar')
     .populate('owner', 'fullName email avatar');
 
@@ -65,7 +134,7 @@ const getInquiries = asyncHandler(async (req, res) => {
 // @access  Private
 const getInquiryById = asyncHandler(async (req, res) => {
   const inquiry = await Inquiry.findById(req.params.id)
-    .populate('property', 'title images price city state')
+    .populate('property', 'title images price city state listingType rentPeriod')
     .populate('user', 'fullName email avatar')
     .populate('owner', 'fullName email avatar');
 
@@ -97,7 +166,11 @@ const updateInquiry = asyncHandler(async (req, res) => {
   }
 
   const { status } = req.body;
-  if (!['pending', 'contacted', 'closed'].includes(status)) {
+  const allowedStatuses =
+    inquiry.requestType === 'rental_request'
+      ? ['pending', 'contacted', 'accepted', 'declined', 'closed']
+      : ['pending', 'contacted', 'closed'];
+  if (!allowedStatuses.includes(status)) {
     throw new ApiError(400, 'Invalid inquiry status');
   }
 

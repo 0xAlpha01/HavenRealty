@@ -9,9 +9,17 @@ const inquirySchema = new mongoose.Schema(
     email: { type: String, required: true, trim: true, lowercase: true },
     phone: { type: String, required: true, trim: true },
     message: { type: String, required: true, maxlength: 2000 },
+    requestType: {
+      type: String,
+      enum: ['general', 'rental_request'],
+      default: 'general',
+    },
+    moveInDate: { type: Date },
+    lengthOfStay: { type: String, trim: true, maxlength: 100 },
+    occupantCount: { type: Number, min: 1, validate: Number.isInteger },
     status: {
       type: String,
-      enum: ['pending', 'contacted', 'closed'],
+      enum: ['pending', 'contacted', 'accepted', 'declined', 'closed'],
       default: 'pending',
     },
   },
