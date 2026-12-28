@@ -36,4 +36,6 @@ export const statusColors = {
   rejected: 'bg-red-100 text-red-700',
   sold: 'bg-slate-200 text-slate-700',
   rented: 'bg-sky-100 text-sky-700',
+  accepted: 'bg-emerald-100 text-emerald-700',
+  declined: 'bg-red-100 text-red-700',
 };
