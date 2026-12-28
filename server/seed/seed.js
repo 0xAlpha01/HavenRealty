@@ -530,7 +530,7 @@ const seedDatabase = async () => {
 
   console.log('\nSeed completed successfully.');
   console.log('----------------------------------------');
-  console.log(`Admin login -> email: ${admin.email} | password: ${process.env.ADMIN_PASSWORD || 'change-me-now'}`);
+  console.log('Admin account created using the configured seed credentials.');
   console.log('Agent login (any) -> password: password123');
   agents.forEach((agent) => console.log(`  - ${agent.email}`));
   console.log('----------------------------------------');
